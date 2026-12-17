@@ -44,13 +44,34 @@ def build_price_alert_messages(
     target_max_price: float,
     in_stock: bool,
     url: str,
+    cart_price_qty2_per_unit: float | None = None,
+    cart_price_qty2_total: float | None = None,
 ) -> tuple[str, str, str, str]:
     stock_label = "Stokta Var" if in_stock else "Stok Yok"
     subject = f"FashFed Fiyat Düştü: {format_tl(effective_price)} - {name}"
 
-    cart_line_tg = f"\n🛒 <b>Sepet Fiyatı:</b> {format_tl(cart_price)}" if cart_price is not None else ""
-    cart_line_txt = f"\nSepet Fiyatı: {format_tl(cart_price)}" if cart_price is not None else ""
-    cart_line_html = f"<p><strong>Sepet Fiyatı:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+    cart_line_tg = f"\n🛒 <b>Sepet (1 Adet):</b> {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_txt = f"\nSepet (1 Adet): {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_html = f"<p><strong>Sepet (1 Adet):</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+
+    qty2_line_tg = (
+        f"\n🛒🛒 <b>Sepet (2 Adet → Adet Başı):</b> {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
+    qty2_line_txt = (
+        f"\nSepet (2 Adet -> Adet Başı): {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
+    qty2_line_html = (
+        f"<p><strong>Sepet (2 Adet → Adet Başı):</strong> {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})</p>"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
 
     safe_name = html.escape(name)
     safe_url = html.escape(url, quote=True)
@@ -60,8 +81,9 @@ def build_price_alert_messages(
         f"👟 <b>Ürün:</b> {safe_name}\n"
         f"📏 <b>Beden:</b> {html.escape(size)} ({stock_label})\n"
         f"🏷️ <b>Ürün Sayfası Fiyatı:</b> {format_tl(page_price)}"
-        f"{cart_line_tg}\n"
-        f"✅ <b>Geçerli En Düşük Fiyat:</b> <b>{format_tl(effective_price)}</b>\n"
+        f"{cart_line_tg}"
+        f"{qty2_line_tg}\n"
+        f"✅ <b>Geçerli En Düşük Adet Fiyatı:</b> <b>{format_tl(effective_price)}</b>\n"
         f"🎯 <b>Hedef Eşik:</b> &lt;= {format_tl(target_max_price)}\n\n"
         f"🔗 <a href=\"{safe_url}\">FashFed Ürüne Git</a>"
     )
@@ -71,8 +93,9 @@ def build_price_alert_messages(
         f"Ürün: {name}\n"
         f"Beden: {size} ({stock_label})\n"
         f"Ürün Sayfası Fiyatı: {format_tl(page_price)}"
-        f"{cart_line_txt}\n"
-        f"Geçerli En Düşük Fiyat: {format_tl(effective_price)}\n"
+        f"{cart_line_txt}"
+        f"{qty2_line_txt}\n"
+        f"Geçerli En Düşük Adet Fiyatı: {format_tl(effective_price)}\n"
         f"Hedef Eşik: {format_tl(target_max_price)}\n\n"
         f"Link: {url}\n"
     )
@@ -83,7 +106,8 @@ def build_price_alert_messages(
         f"<p><strong>Beden:</strong> {size} ({stock_label})</p>"
         f"<p><strong>Ürün Sayfası Fiyatı:</strong> {format_tl(page_price)}</p>"
         f"{cart_line_html}"
-        f"<p><strong>Geçerli En Düşük Fiyat:</strong> <span style='color:#0a7f2e;font-size:18px'>{format_tl(effective_price)}</span></p>"
+        f"{qty2_line_html}"
+        f"<p><strong>Geçerli En Düşük Adet Fiyatı:</strong> <span style='color:#0a7f2e;font-size:18px'>{format_tl(effective_price)}</span></p>"
         f"<p><strong>Hedef Eşik:</strong> {format_tl(target_max_price)}</p>"
         f"<p><a href='{url}' style='display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px'>Ürüne Git</a></p>"
     )
@@ -100,13 +124,34 @@ def build_daily_summary_messages(
     target_max_price: float,
     in_stock: bool,
     url: str,
+    cart_price_qty2_per_unit: float | None = None,
+    cart_price_qty2_total: float | None = None,
 ) -> tuple[str, str, str, str]:
     stock_label = "Stokta Var" if in_stock else "Stok Yok"
     subject = f"FashFed Günlük Özet: {format_tl(effective_price)} - {name}"
 
-    cart_line_tg = f"\n🛒 <b>Sepet Fiyatı:</b> {format_tl(cart_price)}" if cart_price is not None else ""
-    cart_line_txt = f"\nSepet Fiyatı: {format_tl(cart_price)}" if cart_price is not None else ""
-    cart_line_html = f"<p><strong>Sepet Fiyatı:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+    cart_line_tg = f"\n🛒 <b>Sepet (1 Adet):</b> {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_txt = f"\nSepet (1 Adet): {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_html = f"<p><strong>Sepet (1 Adet):</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+
+    qty2_line_tg = (
+        f"\n🛒🛒 <b>Sepet (2 Adet → Adet Başı):</b> {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
+    qty2_line_txt = (
+        f"\nSepet (2 Adet -> Adet Başı): {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
+    qty2_line_html = (
+        f"<p><strong>Sepet (2 Adet → Adet Başı):</strong> {format_tl(cart_price_qty2_per_unit)} "
+        f"(Toplam: {format_tl(cart_price_qty2_total)})</p>"
+        if cart_price_qty2_per_unit is not None
+        else ""
+    )
 
     safe_name = html.escape(name)
     safe_url = html.escape(url, quote=True)
@@ -116,8 +161,9 @@ def build_daily_summary_messages(
         f"👟 <b>Ürün:</b> {safe_name}\n"
         f"📏 <b>Beden:</b> {html.escape(size)} ({stock_label})\n"
         f"🏷️ <b>Ürün Sayfası:</b> {format_tl(page_price)}"
-        f"{cart_line_tg}\n"
-        f"💰 <b>Güncel En Düşük Fiyat:</b> <b>{format_tl(effective_price)}</b>\n"
+        f"{cart_line_tg}"
+        f"{qty2_line_tg}\n"
+        f"💰 <b>Güncel En Düşük Adet Fiyatı:</b> <b>{format_tl(effective_price)}</b>\n"
         f"🎯 <b>Hedef Eşik:</b> &lt;= {format_tl(target_max_price)}\n\n"
         f"🔗 <a href=\"{safe_url}\">Ürüne Git</a>"
     )
@@ -127,8 +173,9 @@ def build_daily_summary_messages(
         f"Ürün: {name}\n"
         f"Beden: {size} ({stock_label})\n"
         f"Ürün Sayfası: {format_tl(page_price)}"
-        f"{cart_line_txt}\n"
-        f"Güncel En Düşük Fiyat: {format_tl(effective_price)}\n"
+        f"{cart_line_txt}"
+        f"{qty2_line_txt}\n"
+        f"Güncel En Düşük Adet Fiyatı: {format_tl(effective_price)}\n"
         f"Hedef Eşik: <= {format_tl(target_max_price)}\n\n"
         f"Link: {url}\n"
     )
@@ -139,7 +186,8 @@ def build_daily_summary_messages(
         f"<p><strong>Beden:</strong> {size} ({stock_label})</p>"
         f"<p><strong>Ürün Sayfası:</strong> {format_tl(page_price)}</p>"
         f"{cart_line_html}"
-        f"<p><strong>Güncel En Düşük Fiyat:</strong> {format_tl(effective_price)}</p>"
+        f"{qty2_line_html}"
+        f"<p><strong>Güncel En Düşük Adet Fiyatı:</strong> {format_tl(effective_price)}</p>"
         f"<p><strong>Hedef Eşik:</strong> &lt;= {format_tl(target_max_price)}</p>"
         f"<p><a href='{url}'>Ürüne Git</a></p>"
     )
@@ -206,11 +254,18 @@ def main() -> int:
             product_name_hint=product.name,
             target_size=target_size,
             storage_state=storage_state,
+            check_qty2=bool(cfg.get("check_qty2", True)),
         )
         if cart_res.session_valid and cart_res.cart_price is not None:
+            qty2_log = (
+                f" | 2 Adet Adet Başı: {format_tl(cart_res.cart_price_qty2_per_unit)} "
+                f"(Toplam: {format_tl(cart_res.cart_price_qty2_total)})"
+                if cart_res.cart_price_qty2_per_unit is not None
+                else ""
+            )
             print(
-                f"  -> Sepet Fiyatı ({cart_res.mode}): {format_tl(cart_res.cart_price)} "
-                f"(İndirim: {format_tl(cart_res.discount_amount)})"
+                f"  -> Sepet Fiyatı ({cart_res.mode}, 1 Adet): {format_tl(cart_res.cart_price)} "
+                f"(İndirim: {format_tl(cart_res.discount_amount)}){qty2_log}"
             )
             state.session_expired_notified = False
         else:
@@ -233,8 +288,19 @@ def main() -> int:
                     state.session_expired_notified = True
 
     cart_price = cart_res.cart_price if (cart_res and cart_res.cart_price is not None) else None
-    effective_price = min(product.page_price, cart_price) if cart_price is not None else product.page_price
-    print(f"[Özet] Geçerli En Düşük Fiyat: {format_tl(effective_price)} | Hedef: <= {format_tl(target_max_price)}")
+    cart_qty2_unit = (
+        cart_res.cart_price_qty2_per_unit
+        if (cart_res and cart_res.cart_price_qty2_per_unit is not None)
+        else None
+    )
+    cart_qty2_total = (
+        cart_res.cart_price_qty2_total
+        if (cart_res and cart_res.cart_price_qty2_total is not None)
+        else None
+    )
+    price_candidates = [p for p in (product.page_price, cart_price, cart_qty2_unit) if p is not None]
+    effective_price = min(price_candidates)
+    print(f"[Özet] Geçerli En Düşük Adet Fiyatı: {format_tl(effective_price)} | Hedef: <= {format_tl(target_max_price)}")
 
     # Reset last_notified_price if price climbed back above threshold
     if effective_price > target_max_price and state.last_notified_price is not None:
@@ -260,6 +326,8 @@ def main() -> int:
             target_max_price=target_max_price,
             in_stock=product.in_stock,
             url=product.url,
+            cart_price_qty2_per_unit=cart_qty2_unit,
+            cart_price_qty2_total=cart_qty2_total,
         )
         if args.dry_run:
             print("[DRY-RUN] Bildirim gönderilmedi. Önizleme:\n" + email_txt)
@@ -288,6 +356,8 @@ def main() -> int:
                 target_max_price=target_max_price,
                 in_stock=product.in_stock,
                 url=product.url,
+                cart_price_qty2_per_unit=cart_qty2_unit,
+                cart_price_qty2_total=cart_qty2_total,
             )
             if args.dry_run:
                 print("[DRY-RUN] Günlük özet gönderilmedi. Önizleme:\n" + d_txt)
@@ -305,10 +375,17 @@ def main() -> int:
 
         if cfg.get("notify_every_check", False) and not sent_tg_this_run:
             stock_icon = "✅ Stokta" if product.in_stock else "❌ Stok Yok"
-            cart_part = f" | Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
+            cart_part = f"\n1 Adet Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
+            qty2_part = (
+                f"\n2 Adet (Adet Başı): <b>{format_tl(cart_qty2_unit)}</b> (Top: {format_tl(cart_qty2_total)})"
+                if cart_qty2_unit is not None
+                else ""
+            )
             heartbeat_tg = (
                 f"⏱️ <b>FashFed 30dk Kontrol</b> ({stock_icon})\n"
-                f"Sayfa: {format_tl(product.page_price)}{cart_part}\n"
+                f"Sayfa: {format_tl(product.page_price)}"
+                f"{cart_part}"
+                f"{qty2_part}\n"
                 f"Hedef: &lt;= {format_tl(target_max_price)}"
             )
             if args.dry_run:
@@ -319,6 +396,7 @@ def main() -> int:
 
     state.last_page_price = product.page_price
     state.last_cart_price = cart_price
+    state.last_cart_price_qty2_per_unit = cart_qty2_unit
     state.last_effective_price = effective_price
     state.last_in_stock = product.in_stock
     state.last_checked_at = utc_now_iso()

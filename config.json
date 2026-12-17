@@ -5,6 +5,7 @@
   "min_drop_to_renotify": 50.0,
   "notify_on_out_of_stock": false,
   "notify_every_check": true,
+  "check_qty2": true,
   "daily_summary_hour_tr": 9,
   "currency": "TRY"
 }

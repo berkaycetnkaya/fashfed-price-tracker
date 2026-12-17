@@ -12,6 +12,7 @@ TR_TZ = timezone(timedelta(hours=3))
 class TrackerState:
     last_page_price: float | None = None
     last_cart_price: float | None = None
+    last_cart_price_qty2_per_unit: float | None = None
     last_effective_price: float | None = None
     last_in_stock: bool | None = None
     last_notified_price: float | None = None
@@ -29,6 +30,7 @@ def load_state(path: Path) -> TrackerState:
         return TrackerState(
             last_page_price=data.get("last_page_price"),
             last_cart_price=data.get("last_cart_price"),
+            last_cart_price_qty2_per_unit=data.get("last_cart_price_qty2_per_unit"),
             last_effective_price=data.get("last_effective_price"),
             last_in_stock=data.get("last_in_stock"),
             last_notified_price=data.get("last_notified_price"),

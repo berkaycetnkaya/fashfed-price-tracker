@@ -25,6 +25,9 @@ class CartCheckResult:
     mode: str  # "guest" | "authenticated"
     session_valid: bool
     product_in_cart: bool
+    cart_price_qty2_total: float | None = None
+    cart_price_qty2_per_unit: float | None = None
+    discount_qty2: float | None = None
     error: str | None = None
 
 
@@ -54,7 +57,13 @@ def _extract_summary_prices(page_text: str) -> tuple[float | None, float | None]
     cart_price: float | None = None
     discount_amount: float | None = None
 
-    total_keywords = ("ödenecek tutar", "genel toplam", "toplam tutar", "sipariş toplamı")
+    total_keywords = (
+        "ürünlerin toplamı",
+        "ödenecek tutar",
+        "genel toplam",
+        "toplam tutar",
+        "sipariş toplamı",
+    )
     discount_keywords = ("sepet indirimi", "sepette indirim", "kampanya indirimi", "indirim")
 
     for i, line in enumerate(lines):
@@ -70,6 +79,16 @@ def _extract_summary_prices(page_text: str) -> tuple[float | None, float | None]
             m = PRICE_TEXT_RE.search(window)
             if m:
                 discount_amount = parse_price(m.group(1))
+
+    # Also catch negative discount lines like "-2.899,80 TL" if no keyword matched
+    if discount_amount is None:
+        neg_match = re.search(
+            r"-\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{3,6}(?:,\d{1,2})?)\s*(?:TL|₺)",
+            page_text,
+            re.IGNORECASE,
+        )
+        if neg_match:
+            discount_amount = parse_price(neg_match.group(1))
 
     # Fallback: pick the last realistic price on the basket page if labeled total wasn't matched
     if cart_price is None:
@@ -114,14 +133,53 @@ def _dismiss_cookie_banner(page: Any) -> None:
             continue
 
 
+def _goto_settled(page: Any, url: str) -> None:
+    try:
+        page.goto(url, wait_until="networkidle", timeout=20000)
+        page.wait_for_timeout(1500)
+    except Exception:
+        page.goto(url, wait_until="domcontentloaded")
+        page.wait_for_timeout(3500)
+
+
+def _add_one_to_cart(page: Any, product_url: str, target_size: str) -> tuple[bool, str | None]:
+    _goto_settled(page, product_url)
+    _dismiss_cookie_banner(page)
+
+    size_btn = page.locator(f"button:text-is('{target_size}')").first
+    if size_btn.count() > 0:
+        try:
+            size_btn.click(timeout=2500)
+            page.wait_for_timeout(600)
+        except Exception:
+            pass
+
+    add_btn = page.locator("button:has-text('Sepete Ekle')").first
+    if add_btn.count() == 0:
+        return False, "'Sepete Ekle' butonu bulunamadı (stok tükenmiş olabilir)."
+
+    try:
+        add_btn.click(timeout=5000)
+        page.wait_for_timeout(3000)
+        return True, None
+    except Exception as exc:
+        return False, f"Ürün sepete eklenemedi: {exc}"
+
+
+def _has_two_items_in_basket(page_text: str) -> bool:
+    low = _tr_lower(page_text)
+    return "(2 ürün)" in low or "2 ürün" in low
+
+
 def check_cart_price(
     product_url: str,
     product_name_hint: str = "UGG Classic Ultra Mini Platform",
     target_size: str = "39",
     storage_state: dict[str, Any] | None = None,
+    check_qty2: bool = True,
     timeout_ms: int = 25000,
 ) -> CartCheckResult:
-    """Check FashFed basket price (guest cart by default, or authenticated if storage_state provided)."""
+    """Check FashFed basket price for qty=1 and optionally qty=2 (per-unit discount check)."""
     mode = "authenticated" if storage_state else "guest"
 
     try:
@@ -158,8 +216,7 @@ def check_cart_price(
 
             # If authenticated, check existing basket first
             if storage_state:
-                page.goto(BASKET_URL, wait_until="domcontentloaded")
-                page.wait_for_timeout(3000)
+                _goto_settled(page, BASKET_URL)
                 body_text = page.inner_text("body")
 
                 if _is_logged_out_or_blocked(page.url, body_text, require_auth=True):
@@ -174,47 +231,20 @@ def check_cart_price(
 
                 in_cart = all(w in _tr_lower(body_text) for w in hint_words)
 
-            # In guest mode (or if item not yet in authenticated cart), add target size to cart
+            # Qty = 1
             if not in_cart:
-                page.goto(clean_url, wait_until="domcontentloaded")
-                page.wait_for_timeout(3000)
-                _dismiss_cookie_banner(page)
-
-                # Ensure target size is selected if size buttons exist
-                size_btn = page.locator(f"button:text-is('{target_size}')").first
-                if size_btn.count() > 0:
-                    try:
-                        size_btn.click(timeout=3000)
-                        page.wait_for_timeout(800)
-                    except Exception:
-                        pass
-
-                add_btn = page.locator("button:has-text('Sepete Ekle')").first
-                if add_btn.count() == 0:
+                added, add_err = _add_one_to_cart(page, clean_url, target_size)
+                if not added:
                     return CartCheckResult(
                         cart_price=None,
                         discount_amount=None,
                         mode=mode,
                         session_valid=True,
                         product_in_cart=False,
-                        error="'Sepete Ekle' butonu bulunamadı (stok tükenmiş olabilir).",
+                        error=add_err,
                     )
 
-                try:
-                    add_btn.click(timeout=5000)
-                    page.wait_for_timeout(3000)
-                except Exception as exc:
-                    return CartCheckResult(
-                        cart_price=None,
-                        discount_amount=None,
-                        mode=mode,
-                        session_valid=True,
-                        product_in_cart=False,
-                        error=f"Ürün sepete eklenemedi: {exc}",
-                    )
-
-                page.goto(BASKET_URL, wait_until="domcontentloaded")
-                page.wait_for_timeout(3500)
+                _goto_settled(page, BASKET_URL)
                 body_text = page.inner_text("body")
 
                 if _is_logged_out_or_blocked(page.url, body_text, require_auth=False):
@@ -250,12 +280,32 @@ def check_cart_price(
                     error="Sepet sayfasından toplam tutar okunamadı.",
                 )
 
+            # Qty = 2 check (extra multi-buy discount)
+            qty2_total: float | None = None
+            qty2_per_unit: float | None = None
+            qty2_discount: float | None = None
+
+            if check_qty2:
+                added2, _ = _add_one_to_cart(page, clean_url, target_size)
+                if added2:
+                    _goto_settled(page, BASKET_URL)
+                    body_text_2 = page.inner_text("body")
+                    if _has_two_items_in_basket(body_text_2):
+                        t2, d2 = _extract_summary_prices(body_text_2)
+                        if t2 is not None and t2 > cart_price:
+                            qty2_total = t2
+                            qty2_per_unit = round(t2 / 2.0, 2)
+                            qty2_discount = d2
+
             return CartCheckResult(
                 cart_price=cart_price,
                 discount_amount=discount,
                 mode=mode,
                 session_valid=True,
                 product_in_cart=True,
+                cart_price_qty2_total=qty2_total,
+                cart_price_qty2_per_unit=qty2_per_unit,
+                discount_qty2=qty2_discount,
             )
         finally:
             browser.close()

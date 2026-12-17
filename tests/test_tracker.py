@@ -172,3 +172,21 @@ def test_telegram_html_has_no_unescaped_le():
     assert "<=" not in daily_tg
     assert "&lt;=" in daily_tg
     assert "&amp;" in daily_tg
+
+
+def test_extract_fashfed_qty2_basket_text():
+    from scraper_cart import _has_two_items_in_basket
+
+    text = """
+    Ara toplam(2 ürün)
+    28.998,00 TL
+    -2.899,80 TL
+    Ürünlerin Toplamı
+    26.098,20 TL
+    Sepeti Onayla (2 ürün)
+    """
+    assert _has_two_items_in_basket(text) is True
+    total, discount = _extract_summary_prices(text)
+    assert total == 26098.2
+    assert discount == 2899.8
+    assert round(total / 2.0, 2) == 13049.1
