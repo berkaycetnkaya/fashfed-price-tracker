@@ -375,24 +375,59 @@ def main() -> int:
 
         if cfg.get("notify_every_check", False) and not sent_tg_this_run:
             stock_icon = "✅ Stokta" if product.in_stock else "❌ Stok Yok"
-            cart_part = f"\n1 Adet Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
-            qty2_part = (
+            stock_plain = "Stokta Var" if product.in_stock else "Stok Yok"
+            cart_part_tg = f"\n1 Adet Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
+            qty2_part_tg = (
                 f"\n2 Adet (Adet Başı): <b>{format_tl(cart_qty2_unit)}</b> (Top: {format_tl(cart_qty2_total)})"
                 if cart_qty2_unit is not None
                 else ""
             )
+            cart_part_txt = f"\n1 Adet Sepet: {format_tl(cart_price)}" if cart_price is not None else ""
+            qty2_part_txt = (
+                f"\n2 Adet (Adet Başı): {format_tl(cart_qty2_unit)} (Top: {format_tl(cart_qty2_total)})"
+                if cart_qty2_unit is not None
+                else ""
+            )
+            cart_part_html = (
+                f"<p><strong>1 Adet Sepet:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+            )
+            qty2_part_html = (
+                f"<p><strong>2 Adet (Adet Başı):</strong> {format_tl(cart_qty2_unit)} "
+                f"(Toplam: {format_tl(cart_qty2_total)})</p>"
+                if cart_qty2_unit is not None
+                else ""
+            )
+
+            hb_subj = f"FashFed 30dk Kontrol: {format_tl(effective_price)} - {product.name}"
             heartbeat_tg = (
                 f"⏱️ <b>FashFed 30dk Kontrol</b> ({stock_icon})\n"
                 f"Sayfa: {format_tl(product.page_price)}"
-                f"{cart_part}"
-                f"{qty2_part}\n"
+                f"{cart_part_tg}"
+                f"{qty2_part_tg}\n"
                 f"Hedef: &lt;= {format_tl(target_max_price)}"
             )
+            heartbeat_txt = (
+                f"FashFed 30dk Kontrol ({stock_plain})\n"
+                f"Sayfa: {format_tl(product.page_price)}"
+                f"{cart_part_txt}"
+                f"{qty2_part_txt}\n"
+                f"Hedef: <= {format_tl(target_max_price)}\n"
+                f"Link: {product.url}\n"
+            )
+            heartbeat_html = (
+                f"<h3>FashFed 30dk Kontrol ({stock_plain})</h3>"
+                f"<p><strong>Sayfa:</strong> {format_tl(product.page_price)}</p>"
+                f"{cart_part_html}"
+                f"{qty2_part_html}"
+                f"<p><strong>Hedef:</strong> &lt;= {format_tl(target_max_price)}</p>"
+                f"<p><a href='{product.url}'>Ürüne Git</a></p>"
+            )
             if args.dry_run:
-                print("[DRY-RUN] 30dk Telegram durum mesajı:\n" + heartbeat_tg)
+                print("[DRY-RUN] 30dk Telegram + E-posta durum mesajı:\n" + heartbeat_txt)
             else:
-                ok, msg = send_telegram(heartbeat_tg)
-                print(f"  [TELEGRAM-30DK] {'OK' if ok else 'HATA'}: {msg}")
+                hb_results = notify_all(hb_subj, heartbeat_tg, heartbeat_txt, heartbeat_html)
+                for ch, (ok, msg) in hb_results.items():
+                    print(f"  [{ch.upper()}-30DK] {'OK' if ok else 'HATA'}: {msg}")
 
     state.last_page_price = product.page_price
     state.last_cart_price = cart_price
