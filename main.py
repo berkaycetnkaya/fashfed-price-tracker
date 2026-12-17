@@ -8,7 +8,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from notifier import format_tl, notify_all
+from notifier import format_tl, notify_all, send_email, send_telegram
 from scraper_cart import CartCheckResult, check_cart_price, load_storage_state
 from scraper_public import fetch_public_product, normalize_fashfed_url
 from state_manager import (
@@ -268,6 +268,7 @@ def main() -> int:
                 state.last_notified_at = utc_now_iso()
                 state.last_daily_summary_date = tr_today_str()
     else:
+        sent_tg_this_run = False
         daily_hour_tr = cfg.get("daily_summary_hour_tr", 9)
         if daily_hour_tr is not None and should_send_daily_summary(state, int(daily_hour_tr)):
             print(f"[Günlük Özet] Saat {daily_hour_tr:02d}:00+ (TR) günlük durum özeti gönderiliyor...")
@@ -290,8 +291,24 @@ def main() -> int:
                     print(f"  [{ch.upper()}] {'OK' if ok else 'HATA'}: {msg}")
                     if ok:
                         sent_any = True
+                        if ch == "telegram":
+                            sent_tg_this_run = True
                 if sent_any:
                     state.last_daily_summary_date = tr_today_str()
+
+        if cfg.get("notify_every_check", False) and not sent_tg_this_run:
+            stock_icon = "✅ Stokta" if product.in_stock else "❌ Stok Yok"
+            cart_part = f" | Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
+            heartbeat_tg = (
+                f"⏱️ <b>FashFed 30dk Kontrol</b> ({stock_icon})\n"
+                f"Sayfa: {format_tl(product.page_price)}{cart_part}\n"
+                f"Hedef: <= {format_tl(target_max_price)}"
+            )
+            if args.dry_run:
+                print("[DRY-RUN] 30dk Telegram durum mesajı:\n" + heartbeat_tg)
+            else:
+                ok, msg = send_telegram(heartbeat_tg)
+                print(f"  [TELEGRAM-30DK] {'OK' if ok else 'HATA'}: {msg}")
 
     state.last_page_price = product.page_price
     state.last_cart_price = cart_price

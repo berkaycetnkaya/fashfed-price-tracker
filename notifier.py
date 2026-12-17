@@ -69,7 +69,10 @@ def send_email(subject: str, text_body: str, html_body: str | None = None) -> tu
                 server.send_message(msg)
         return True, "E-posta bildirimi gönderildi."
     except Exception as exc:
-        return False, f"E-posta hatası: {exc}"
+        hint = ""
+        if any(dom in user.lower() for dom in ("@hotmail.", "@outlook.", "@live.")):
+            hint = " (Not: Microsoft kişisel Hotmail/Outlook hesaplarında Basic SMTP'yi kapattı; SMTP_USER için Gmail + Uygulama Şifresi kullanıp EMAIL_TO olarak Hotmail adresinizi yazın.)"
+        return False, f"E-posta hatası: {exc}{hint}"
 
 
 def notify_all(subject: str, telegram_html: str, email_text: str, email_html: str | None = None) -> dict[str, tuple[bool, str]]:
