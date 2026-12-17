@@ -118,6 +118,16 @@ def _is_logged_out_or_blocked(current_url: str, page_text: str, require_auth: bo
 
 
 def _dismiss_cookie_banner(page: Any) -> None:
+    # Remove Emarsys marketing/webpush popups (#wps_popup) that intercept clicks on fresh sessions
+    try:
+        page.evaluate(
+            """() => {
+                document.querySelectorAll('#wps_popup, [data-wps-popup], .wps-popup-overlay').forEach(el => el.remove());
+            }"""
+        )
+    except Exception:
+        pass
+
     for selector in (
         "button:has-text('Tümünü Kabul Et')",
         "button:has-text('Kabul Et')",
@@ -154,11 +164,17 @@ def _add_one_to_cart(page: Any, product_url: str, target_size: str) -> tuple[boo
         except Exception:
             pass
 
-    add_btn = page.locator("button:has-text('Sepete Ekle')").first
+    add_btn = page.locator("button[data-testid='product-add-to-cart'], button:has-text('Sepete Ekle')").first
     try:
         add_btn.wait_for(state="visible", timeout=10000)
         add_btn.scroll_into_view_if_needed(timeout=3000)
-        add_btn.click(timeout=5000)
+        _dismiss_cookie_banner(page)
+        try:
+            add_btn.click(timeout=5000)
+        except Exception:
+            # Retry once after clearing any late-appearing marketing overlay
+            _dismiss_cookie_banner(page)
+            add_btn.click(timeout=5000, force=True)
         page.wait_for_timeout(3500)
         return True, None
     except Exception as exc:

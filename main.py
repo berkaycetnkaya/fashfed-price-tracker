@@ -374,25 +374,39 @@ def main() -> int:
                     state.last_daily_summary_date = tr_today_str()
 
         if cfg.get("notify_every_check", False) and not sent_tg_this_run:
-            stock_icon = "✅ Stokta" if product.in_stock else "❌ Stok Yok"
+            stock_icon = "✅ Stokta Var" if product.in_stock else "❌ Stok Yok"
             stock_plain = "Stokta Var" if product.in_stock else "Stok Yok"
-            cart_part_tg = f"\n1 Adet Sepet: <b>{format_tl(cart_price)}</b>" if cart_price is not None else ""
+            safe_name = html.escape(product.name)
+            safe_url = html.escape(product.url, quote=True)
+
+            cart_part_tg = (
+                f"\n🛒 <b>Sepet (1 Adet):</b> {format_tl(cart_price)}"
+                if cart_price is not None
+                else "\n🛒 <b>Sepet (1 Adet):</b> Okunamadı"
+            )
             qty2_part_tg = (
-                f"\n2 Adet (Adet Başı): <b>{format_tl(cart_qty2_unit)}</b> (Top: {format_tl(cart_qty2_total)})"
+                f"\n🛒🛒 <b>Sepet (2 Adet → Adet Başı):</b> {format_tl(cart_qty2_unit)} "
+                f"(Toplam: {format_tl(cart_qty2_total)})"
                 if cart_qty2_unit is not None
                 else ""
             )
-            cart_part_txt = f"\n1 Adet Sepet: {format_tl(cart_price)}" if cart_price is not None else ""
+            cart_part_txt = (
+                f"\nSepet (1 Adet): {format_tl(cart_price)}"
+                if cart_price is not None
+                else "\nSepet (1 Adet): Okunamadı"
+            )
             qty2_part_txt = (
-                f"\n2 Adet (Adet Başı): {format_tl(cart_qty2_unit)} (Top: {format_tl(cart_qty2_total)})"
+                f"\nSepet (2 Adet -> Adet Başı): {format_tl(cart_qty2_unit)} (Toplam: {format_tl(cart_qty2_total)})"
                 if cart_qty2_unit is not None
                 else ""
             )
             cart_part_html = (
-                f"<p><strong>1 Adet Sepet:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+                f"<p><strong>Sepet (1 Adet):</strong> {format_tl(cart_price)}</p>"
+                if cart_price is not None
+                else "<p><strong>Sepet (1 Adet):</strong> Okunamadı</p>"
             )
             qty2_part_html = (
-                f"<p><strong>2 Adet (Adet Başı):</strong> {format_tl(cart_qty2_unit)} "
+                f"<p><strong>Sepet (2 Adet → Adet Başı):</strong> {format_tl(cart_qty2_unit)} "
                 f"(Toplam: {format_tl(cart_qty2_total)})</p>"
                 if cart_qty2_unit is not None
                 else ""
@@ -400,26 +414,33 @@ def main() -> int:
 
             hb_subj = f"FashFed 30dk Kontrol: {format_tl(effective_price)} - {product.name}"
             heartbeat_tg = (
-                f"⏱️ <b>FashFed 30dk Kontrol</b> ({stock_icon})\n"
-                f"Sayfa: {format_tl(product.page_price)}"
+                f"⏱️ <b>FashFed Fiyat Takibi</b>\n\n"
+                f"👟 <b>Ürün:</b> {safe_name}\n"
+                f"📏 <b>Beden:</b> {html.escape(target_size)} ({stock_icon})\n\n"
+                f"🏷️ <b>Ürün Sayfası:</b> {format_tl(product.page_price)}"
                 f"{cart_part_tg}"
-                f"{qty2_part_tg}\n"
-                f"Hedef: &lt;= {format_tl(target_max_price)}"
+                f"{qty2_part_tg}\n\n"
+                f"🎯 <b>Hedef Eşik:</b> &lt;= {format_tl(target_max_price)}\n"
+                f"🔗 <a href=\"{safe_url}\">Ürüne Git</a>"
             )
             heartbeat_txt = (
-                f"FashFed 30dk Kontrol ({stock_plain})\n"
-                f"Sayfa: {format_tl(product.page_price)}"
+                f"FashFed 30dk Kontrol\n\n"
+                f"Ürün: {product.name}\n"
+                f"Beden: {target_size} ({stock_plain})\n\n"
+                f"Ürün Sayfası: {format_tl(product.page_price)}"
                 f"{cart_part_txt}"
-                f"{qty2_part_txt}\n"
-                f"Hedef: <= {format_tl(target_max_price)}\n"
+                f"{qty2_part_txt}\n\n"
+                f"Hedef Eşik: <= {format_tl(target_max_price)}\n"
                 f"Link: {product.url}\n"
             )
             heartbeat_html = (
-                f"<h3>FashFed 30dk Kontrol ({stock_plain})</h3>"
-                f"<p><strong>Sayfa:</strong> {format_tl(product.page_price)}</p>"
+                f"<h3>FashFed Fiyat Takibi</h3>"
+                f"<p><strong>Ürün:</strong> {product.name}</p>"
+                f"<p><strong>Beden:</strong> {target_size} ({stock_plain})</p>"
+                f"<p><strong>Ürün Sayfası:</strong> {format_tl(product.page_price)}</p>"
                 f"{cart_part_html}"
                 f"{qty2_part_html}"
-                f"<p><strong>Hedef:</strong> &lt;= {format_tl(target_max_price)}</p>"
+                f"<p><strong>Hedef Eşik:</strong> &lt;= {format_tl(target_max_price)}</p>"
                 f"<p><a href='{product.url}'>Ürüne Git</a></p>"
             )
             if args.dry_run:
