@@ -19,6 +19,7 @@ class TrackerState:
     last_notified_at: str | None = None
     last_checked_at: str | None = None
     last_daily_summary_date: str | None = None
+    last_cart_error: str | None = None
     session_expired_notified: bool = False
 
 
@@ -37,6 +38,7 @@ def load_state(path: Path) -> TrackerState:
             last_notified_at=data.get("last_notified_at"),
             last_checked_at=data.get("last_checked_at"),
             last_daily_summary_date=data.get("last_daily_summary_date"),
+            last_cart_error=data.get("last_cart_error"),
             session_expired_notified=bool(data.get("session_expired_notified", False)),
         )
     except (json.JSONDecodeError, OSError):

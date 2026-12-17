@@ -155,12 +155,11 @@ def _add_one_to_cart(page: Any, product_url: str, target_size: str) -> tuple[boo
             pass
 
     add_btn = page.locator("button:has-text('Sepete Ekle')").first
-    if add_btn.count() == 0:
-        return False, "'Sepete Ekle' butonu bulunamadı (stok tükenmiş olabilir)."
-
     try:
+        add_btn.wait_for(state="visible", timeout=10000)
+        add_btn.scroll_into_view_if_needed(timeout=3000)
         add_btn.click(timeout=5000)
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(3500)
         return True, None
     except Exception as exc:
         return False, f"Ürün sepete eklenemedi: {exc}"
@@ -202,7 +201,16 @@ def check_cart_price(
         try:
             ctx_kwargs: dict[str, Any] = {
                 "locale": "tr-TR",
+                "timezone_id": "Europe/Istanbul",
                 "viewport": {"width": 1280, "height": 900},
+                "user_agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/131.0.0.0 Safari/537.36"
+                ),
+                "extra_http_headers": {
+                    "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+                },
             }
             if storage_state:
                 ctx_kwargs["storage_state"] = storage_state

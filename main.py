@@ -397,6 +397,7 @@ def main() -> int:
     state.last_page_price = product.page_price
     state.last_cart_price = cart_price
     state.last_cart_price_qty2_per_unit = cart_qty2_unit
+    state.last_cart_error = cart_res.error if cart_res else None
     state.last_effective_price = effective_price
     state.last_in_stock = product.in_stock
     state.last_checked_at = utc_now_iso()
