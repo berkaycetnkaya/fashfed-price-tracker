@@ -1,0 +1,10 @@
+{
+  "last_page_price": null,
+  "last_cart_price": null,
+  "last_effective_price": null,
+  "last_in_stock": null,
+  "last_notified_price": null,
+  "last_notified_at": null,
+  "last_checked_at": null,
+  "session_expired_notified": false
+}

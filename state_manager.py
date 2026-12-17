@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+@dataclass
+class TrackerState:
+    last_page_price: float | None = None
+    last_cart_price: float | None = None
+    last_effective_price: float | None = None
+    last_in_stock: bool | None = None
+    last_notified_price: float | None = None
+    last_notified_at: str | None = None
+    last_checked_at: str | None = None
+    session_expired_notified: bool = False
+
+
+def load_state(path: Path) -> TrackerState:
+    if not path.exists():
+        return TrackerState()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return TrackerState(
+            last_page_price=data.get("last_page_price"),
+            last_cart_price=data.get("last_cart_price"),
+            last_effective_price=data.get("last_effective_price"),
+            last_in_stock=data.get("last_in_stock"),
+            last_notified_price=data.get("last_notified_price"),
+            last_notified_at=data.get("last_notified_at"),
+            last_checked_at=data.get("last_checked_at"),
+            session_expired_notified=bool(data.get("session_expired_notified", False)),
+        )
+    except (json.JSONDecodeError, OSError):
+        return TrackerState()
+
+
+def save_state(path: Path, state: TrackerState) -> None:
+    path.write_text(
+        json.dumps(asdict(state), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def should_notify_price_drop(
+    effective_price: float,
+    in_stock: bool,
+    target_max_price: float,
+    state: TrackerState,
+    min_drop_to_renotify: float = 50.0,
+    notify_on_out_of_stock: bool = False,
+) -> tuple[bool, str]:
+    """Decide whether a price-drop alert should be sent, with anti-spam protection."""
+    if effective_price > target_max_price:
+        return False, f"Fiyat ({effective_price:.2f}) hedef üstünde ({target_max_price:.2f})."
+
+    if not in_stock and not notify_on_out_of_stock:
+        return False, "Fiyat hedef aralıkta ancak 39 numara stokta değil."
+
+    if state.last_notified_price is None:
+        return True, "Fiyat ilk kez hedef aralığa düştü!"
+
+    if effective_price <= state.last_notified_price - min_drop_to_renotify:
+        return (
+            True,
+            f"Fiyat önceki bildirime göre daha da düştü ({state.last_notified_price:.2f} -> {effective_price:.2f}).",
+        )
+
+    return (
+        False,
+        f"Bu fiyat seviyesi için daha önce bildirim gönderildi (son bildirim: {state.last_notified_price:.2f}).",
+    )

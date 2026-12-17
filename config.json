@@ -1,0 +1,8 @@
+{
+  "product_url": "https://www.fashfed.com/urun/ugg-classic-ultra-mini-platform-kadin-kahverengi-bot-1135092-2/?seller_id=1&integration_renk=CHE&integration_beden=39",
+  "target_size": "39",
+  "target_max_price": 10000.0,
+  "min_drop_to_renotify": 50.0,
+  "notify_on_out_of_stock": false,
+  "currency": "TRY"
+}

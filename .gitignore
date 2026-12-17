@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets & local session data (NEVER commit these!)
+.env
+session_state.json
+session_state.b64.txt
+*.cookies.json
+.chrome-session-profile/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,72 @@
+name: FashFed Fiyat Kontrolü
+
+on:
+  schedule:
+    # Her 30 dakikada bir çalışır (7/24 ücretsiz bulut takibi)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_notify:
+        description: "Yalnızca Telegram + E-posta test bildirimi gönder"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  check-price:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Bağımlılıkları yükle
+        run: pip install -r requirements.txt
+
+      - name: Playwright Chromium kur (misafir sepet kontrolü için)
+        if: ${{ !inputs.test_notify }}
+        run: playwright install --with-deps chromium
+
+      - name: Test bildirimi gönder
+        if: ${{ inputs.test_notify }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python main.py --test-notify
+
+      - name: FashFed fiyat ve sepet kontrolü
+        if: ${{ !inputs.test_notify }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          FASHFED_STORAGE_STATE_B64: ${{ secrets.FASHFED_STORAGE_STATE_B64 }}
+        run: python main.py
+
+      - name: Güncel state.json dosyasını kaydet
+        if: ${{ !inputs.test_notify }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet state.json; then
+            git add state.json
+            git commit -m "chore: update price check state [skip ci]"
+            git push
+          fi
