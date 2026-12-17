@@ -38,10 +38,10 @@ def send_telegram(message: str, timeout: float = 15.0) -> tuple[bool, str]:
 
 
 def send_email(subject: str, text_body: str, html_body: str | None = None) -> tuple[bool, str]:
-    host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
+    host = os.getenv("SMTP_HOST", "").strip() or "smtp.gmail.com"
+    port = int(os.getenv("SMTP_PORT", "").strip() or "587")
     user = os.getenv("SMTP_USER", "").strip()
-    password = os.getenv("SMTP_PASSWORD", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
     to_addr = os.getenv("EMAIL_TO", "").strip() or user
 
     if not user or not password or not to_addr:
