@@ -156,3 +156,18 @@ def test_should_send_daily_summary():
     assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 18, 6, 35, tzinfo=timezone.utc)) is False
     # Next day 09:00 TR (06:00 UTC) -> send again!
     assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 19, 6, 0, tzinfo=timezone.utc)) is True
+
+
+def test_telegram_html_has_no_unescaped_le():
+    from main import build_daily_summary_messages, build_price_alert_messages
+
+    _, alert_tg, _, _ = build_price_alert_messages(
+        "UGG", "39", 14499.0, 9999.0, 9999.0, 10000.0, True, "https://www.fashfed.com/urun/x?a=1&b=2"
+    )
+    _, daily_tg, _, _ = build_daily_summary_messages(
+        "UGG", "39", 14499.0, 13049.1, 13049.1, 10000.0, True, "https://www.fashfed.com/urun/x?a=1&b=2"
+    )
+    assert "<=" not in alert_tg
+    assert "<=" not in daily_tg
+    assert "&lt;=" in daily_tg
+    assert "&amp;" in daily_tg

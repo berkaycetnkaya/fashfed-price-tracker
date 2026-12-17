@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import sys
@@ -51,15 +52,18 @@ def build_price_alert_messages(
     cart_line_txt = f"\nSepet Fiyatı: {format_tl(cart_price)}" if cart_price is not None else ""
     cart_line_html = f"<p><strong>Sepet Fiyatı:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
 
+    safe_name = html.escape(name)
+    safe_url = html.escape(url, quote=True)
+
     telegram_html = (
         f"🚨 <b>FİYAT HEDEF ARALIĞA DÜŞTÜ!</b>\n\n"
-        f"👟 <b>Ürün:</b> {name}\n"
-        f"📏 <b>Beden:</b> {size} ({stock_label})\n"
+        f"👟 <b>Ürün:</b> {safe_name}\n"
+        f"📏 <b>Beden:</b> {html.escape(size)} ({stock_label})\n"
         f"🏷️ <b>Ürün Sayfası Fiyatı:</b> {format_tl(page_price)}"
         f"{cart_line_tg}\n"
         f"✅ <b>Geçerli En Düşük Fiyat:</b> <b>{format_tl(effective_price)}</b>\n"
-        f"🎯 <b>Hedef Eşik:</b> {format_tl(target_max_price)}\n\n"
-        f"🔗 <a href=\"{url}\">FashFed Ürüne Git</a>"
+        f"🎯 <b>Hedef Eşik:</b> &lt;= {format_tl(target_max_price)}\n\n"
+        f"🔗 <a href=\"{safe_url}\">FashFed Ürüne Git</a>"
     )
 
     email_text = (
@@ -104,15 +108,18 @@ def build_daily_summary_messages(
     cart_line_txt = f"\nSepet Fiyatı: {format_tl(cart_price)}" if cart_price is not None else ""
     cart_line_html = f"<p><strong>Sepet Fiyatı:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
 
+    safe_name = html.escape(name)
+    safe_url = html.escape(url, quote=True)
+
     telegram_html = (
         f"☀️ <b>Günlük FashFed Takip Özeti (Sistem Aktif)</b>\n\n"
-        f"👟 <b>Ürün:</b> {name}\n"
-        f"📏 <b>Beden:</b> {size} ({stock_label})\n"
+        f"👟 <b>Ürün:</b> {safe_name}\n"
+        f"📏 <b>Beden:</b> {html.escape(size)} ({stock_label})\n"
         f"🏷️ <b>Ürün Sayfası:</b> {format_tl(page_price)}"
         f"{cart_line_tg}\n"
         f"💰 <b>Güncel En Düşük Fiyat:</b> <b>{format_tl(effective_price)}</b>\n"
-        f"🎯 <b>Hedef Eşik:</b> <= {format_tl(target_max_price)}\n\n"
-        f"🔗 <a href=\"{url}\">Ürüne Git</a>"
+        f"🎯 <b>Hedef Eşik:</b> &lt;= {format_tl(target_max_price)}\n\n"
+        f"🔗 <a href=\"{safe_url}\">Ürüne Git</a>"
     )
 
     email_text = (
@@ -302,7 +309,7 @@ def main() -> int:
             heartbeat_tg = (
                 f"⏱️ <b>FashFed 30dk Kontrol</b> ({stock_icon})\n"
                 f"Sayfa: {format_tl(product.page_price)}{cart_part}\n"
-                f"Hedef: <= {format_tl(target_max_price)}"
+                f"Hedef: &lt;= {format_tl(target_max_price)}"
             )
             if args.dry_run:
                 print("[DRY-RUN] 30dk Telegram durum mesajı:\n" + heartbeat_tg)
