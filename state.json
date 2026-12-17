@@ -1,10 +1,11 @@
 {
-  "last_page_price": null,
-  "last_cart_price": null,
-  "last_effective_price": null,
-  "last_in_stock": null,
+  "last_page_price": 14499.0,
+  "last_cart_price": 13049.1,
+  "last_effective_price": 13049.1,
+  "last_in_stock": true,
   "last_notified_price": null,
   "last_notified_at": null,
-  "last_checked_at": null,
+  "last_checked_at": "2026-12-17T20:38:55Z",
+  "last_daily_summary_date": "2026-12-17",
   "session_expired_notified": false
 }
