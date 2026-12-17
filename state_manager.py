@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+TR_TZ = timezone(timedelta(hours=3))
 
 
 @dataclass
@@ -15,6 +17,7 @@ class TrackerState:
     last_notified_price: float | None = None
     last_notified_at: str | None = None
     last_checked_at: str | None = None
+    last_daily_summary_date: str | None = None
     session_expired_notified: bool = False
 
 
@@ -31,6 +34,7 @@ def load_state(path: Path) -> TrackerState:
             last_notified_price=data.get("last_notified_price"),
             last_notified_at=data.get("last_notified_at"),
             last_checked_at=data.get("last_checked_at"),
+            last_daily_summary_date=data.get("last_daily_summary_date"),
             session_expired_notified=bool(data.get("session_expired_notified", False)),
         )
     except (json.JSONDecodeError, OSError):
@@ -46,6 +50,24 @@ def save_state(path: Path, state: TrackerState) -> None:
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def tr_today_str(now_utc: datetime | None = None) -> str:
+    dt = (now_utc or datetime.now(timezone.utc)).astimezone(TR_TZ)
+    return dt.strftime("%Y-%m-%d")
+
+
+def should_send_daily_summary(
+    state: TrackerState,
+    target_hour_tr: int = 9,
+    now_utc: datetime | None = None,
+) -> bool:
+    """Return True once per day (Turkey time UTC+3) at or after target_hour_tr."""
+    dt_tr = (now_utc or datetime.now(timezone.utc)).astimezone(TR_TZ)
+    today_str = dt_tr.strftime("%Y-%m-%d")
+    if dt_tr.hour < target_hour_tr:
+        return False
+    return state.last_daily_summary_date != today_str
 
 
 def should_notify_price_drop(

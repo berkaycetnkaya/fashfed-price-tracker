@@ -11,7 +11,14 @@ from dotenv import load_dotenv
 from notifier import format_tl, notify_all
 from scraper_cart import CartCheckResult, check_cart_price, load_storage_state
 from scraper_public import fetch_public_product, normalize_fashfed_url
-from state_manager import load_state, save_state, should_notify_price_drop, utc_now_iso
+from state_manager import (
+    load_state,
+    save_state,
+    should_notify_price_drop,
+    should_send_daily_summary,
+    tr_today_str,
+    utc_now_iso,
+)
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
@@ -75,6 +82,59 @@ def build_price_alert_messages(
         f"<p><strong>Geçerli En Düşük Fiyat:</strong> <span style='color:#0a7f2e;font-size:18px'>{format_tl(effective_price)}</span></p>"
         f"<p><strong>Hedef Eşik:</strong> {format_tl(target_max_price)}</p>"
         f"<p><a href='{url}' style='display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px'>Ürüne Git</a></p>"
+    )
+
+    return subject, telegram_html, email_text, email_html
+
+
+def build_daily_summary_messages(
+    name: str,
+    size: str,
+    page_price: float,
+    cart_price: float | None,
+    effective_price: float,
+    target_max_price: float,
+    in_stock: bool,
+    url: str,
+) -> tuple[str, str, str, str]:
+    stock_label = "Stokta Var" if in_stock else "Stok Yok"
+    subject = f"FashFed Günlük Özet: {format_tl(effective_price)} - {name}"
+
+    cart_line_tg = f"\n🛒 <b>Sepet Fiyatı:</b> {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_txt = f"\nSepet Fiyatı: {format_tl(cart_price)}" if cart_price is not None else ""
+    cart_line_html = f"<p><strong>Sepet Fiyatı:</strong> {format_tl(cart_price)}</p>" if cart_price is not None else ""
+
+    telegram_html = (
+        f"☀️ <b>Günlük FashFed Takip Özeti (Sistem Aktif)</b>\n\n"
+        f"👟 <b>Ürün:</b> {name}\n"
+        f"📏 <b>Beden:</b> {size} ({stock_label})\n"
+        f"🏷️ <b>Ürün Sayfası:</b> {format_tl(page_price)}"
+        f"{cart_line_tg}\n"
+        f"💰 <b>Güncel En Düşük Fiyat:</b> <b>{format_tl(effective_price)}</b>\n"
+        f"🎯 <b>Hedef Eşik:</b> <= {format_tl(target_max_price)}\n\n"
+        f"🔗 <a href=\"{url}\">Ürüne Git</a>"
+    )
+
+    email_text = (
+        f"Günlük FashFed Takip Özeti (Sistem Aktif)\n\n"
+        f"Ürün: {name}\n"
+        f"Beden: {size} ({stock_label})\n"
+        f"Ürün Sayfası: {format_tl(page_price)}"
+        f"{cart_line_txt}\n"
+        f"Güncel En Düşük Fiyat: {format_tl(effective_price)}\n"
+        f"Hedef Eşik: <= {format_tl(target_max_price)}\n\n"
+        f"Link: {url}\n"
+    )
+
+    email_html = (
+        f"<h3>Günlük FashFed Takip Özeti (Sistem Aktif)</h3>"
+        f"<p><strong>Ürün:</strong> {name}</p>"
+        f"<p><strong>Beden:</strong> {size} ({stock_label})</p>"
+        f"<p><strong>Ürün Sayfası:</strong> {format_tl(page_price)}</p>"
+        f"{cart_line_html}"
+        f"<p><strong>Güncel En Düşük Fiyat:</strong> {format_tl(effective_price)}</p>"
+        f"<p><strong>Hedef Eşik:</strong> &lt;= {format_tl(target_max_price)}</p>"
+        f"<p><a href='{url}'>Ürüne Git</a></p>"
     )
 
     return subject, telegram_html, email_text, email_html
@@ -206,6 +266,32 @@ def main() -> int:
             if sent_any:
                 state.last_notified_price = effective_price
                 state.last_notified_at = utc_now_iso()
+                state.last_daily_summary_date = tr_today_str()
+    else:
+        daily_hour_tr = cfg.get("daily_summary_hour_tr", 9)
+        if daily_hour_tr is not None and should_send_daily_summary(state, int(daily_hour_tr)):
+            print(f"[Günlük Özet] Saat {daily_hour_tr:02d}:00+ (TR) günlük durum özeti gönderiliyor...")
+            d_subj, d_tg, d_txt, d_html = build_daily_summary_messages(
+                name=product.name,
+                size=target_size,
+                page_price=product.page_price,
+                cart_price=cart_price,
+                effective_price=effective_price,
+                target_max_price=target_max_price,
+                in_stock=product.in_stock,
+                url=product.url,
+            )
+            if args.dry_run:
+                print("[DRY-RUN] Günlük özet gönderilmedi. Önizleme:\n" + d_txt)
+            else:
+                d_results = notify_all(d_subj, d_tg, d_txt, d_html)
+                sent_any = False
+                for ch, (ok, msg) in d_results.items():
+                    print(f"  [{ch.upper()}] {'OK' if ok else 'HATA'}: {msg}")
+                    if ok:
+                        sent_any = True
+                if sent_any:
+                    state.last_daily_summary_date = tr_today_str()
 
     state.last_page_price = product.page_price
     state.last_cart_price = cart_price

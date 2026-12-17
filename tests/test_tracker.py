@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from notifier import format_tl, send_email, send_telegram
 from scraper_cart import _extract_summary_prices, _is_logged_out_or_blocked
 from scraper_public import normalize_fashfed_url, parse_price, parse_product_from_html
-from state_manager import TrackerState, should_notify_price_drop
+from state_manager import TrackerState, should_notify_price_drop, should_send_daily_summary
 
 
 def test_normalize_fashfed_url_fixes_double_question_mark_and_utm():
@@ -138,3 +139,16 @@ def test_send_email_mock(monkeypatch):
         ok, _ = send_email("Konu", "Mesaj")
         assert ok is True
         mock_smtp.assert_called_once_with("smtp.gmail.com", 587, timeout=20)
+
+
+def test_should_send_daily_summary():
+    state = TrackerState()
+    # 08:30 TR (05:30 UTC) -> too early
+    assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 18, 5, 30, tzinfo=timezone.utc)) is False
+    # 09:05 TR (06:05 UTC) -> send!
+    assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 18, 6, 5, tzinfo=timezone.utc)) is True
+    # Already sent today -> False
+    state.last_daily_summary_date = "2026-12-18"
+    assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 18, 6, 35, tzinfo=timezone.utc)) is False
+    # Next day 09:00 TR (06:00 UTC) -> send again!
+    assert should_send_daily_summary(state, target_hour_tr=9, now_utc=datetime(2026, 12, 19, 6, 0, tzinfo=timezone.utc)) is True
