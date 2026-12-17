@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import smtplib
 from email.message import EmailMessage
 
@@ -42,15 +43,16 @@ def send_email(subject: str, text_body: str, html_body: str | None = None) -> tu
     port = int(os.getenv("SMTP_PORT", "").strip() or "587")
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
-    to_addr = os.getenv("EMAIL_TO", "").strip() or user
+    raw_to = os.getenv("EMAIL_TO", "").strip() or user
+    recipients = [addr.strip() for addr in re.split(r"[,;\n]+", raw_to) if addr.strip()]
 
-    if not user or not password or not to_addr:
+    if not user or not password or not recipients:
         return False, "E-posta bilgileri (SMTP_USER / SMTP_PASSWORD / EMAIL_TO) tanımlı değil."
 
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = user
-    msg["To"] = to_addr
+    msg["To"] = ", ".join(recipients)
     msg.set_content(text_body)
     if html_body:
         msg.add_alternative(html_body, subtype="html")
@@ -59,15 +61,15 @@ def send_email(subject: str, text_body: str, html_body: str | None = None) -> tu
         if port == 465:
             with smtplib.SMTP_SSL(host, port, timeout=20) as server:
                 server.login(user, password)
-                server.send_message(msg)
+                server.send_message(msg, to_addrs=recipients)
         else:
             with smtplib.SMTP(host, port, timeout=20) as server:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
                 server.login(user, password)
-                server.send_message(msg)
-        return True, "E-posta bildirimi gönderildi."
+                server.send_message(msg, to_addrs=recipients)
+        return True, f"E-posta bildirimi gönderildi ({len(recipients)} alıcı)."
     except Exception as exc:
         hint = ""
         if any(dom in user.lower() for dom in ("@hotmail.", "@outlook.", "@live.")):

@@ -135,14 +135,15 @@ def test_send_email_mock(monkeypatch):
     monkeypatch.setenv("SMTP_PORT", "")
     monkeypatch.setenv("SMTP_USER", "user@gmail.com")
     monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh ijkl mnop")
-    monkeypatch.setenv("EMAIL_TO", "user@hotmail.com")
+    monkeypatch.setenv("EMAIL_TO", "one@hotmail.com, two@gmail.com; three@outlook.com")
     with patch("notifier.smtplib.SMTP") as mock_smtp:
         ok, _ = send_email("Konu", "Mesaj")
         assert ok is True
         mock_smtp.assert_called_once_with("smtp.gmail.com", 587, timeout=20)
-        mock_smtp.return_value.__enter__.return_value.login.assert_called_once_with(
-            "user@gmail.com", "abcdefghijklmnop"
-        )
+        smtp_inst = mock_smtp.return_value.__enter__.return_value
+        smtp_inst.login.assert_called_once_with("user@gmail.com", "abcdefghijklmnop")
+        _, kwargs = smtp_inst.send_message.call_args
+        assert kwargs["to_addrs"] == ["one@hotmail.com", "two@gmail.com", "three@outlook.com"]
 
 
 def test_should_send_daily_summary():
