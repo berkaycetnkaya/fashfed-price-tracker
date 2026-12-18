@@ -3,7 +3,7 @@ name: FashFed Fiyat Kontrolü
 on:
   schedule:
     # Saat başlarından uzak, her 30 dakikada bir çalışır
-    - cron: "7,37 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
     inputs:
       test_notify:
