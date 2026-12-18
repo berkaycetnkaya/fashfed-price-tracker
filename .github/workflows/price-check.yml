@@ -2,8 +2,8 @@ name: FashFed Fiyat Kontrolü
 
 on:
   schedule:
-    # Her 30 dakikada bir çalışır (7/24 ücretsiz bulut takibi)
-    - cron: "*/30 * * * *"
+    # Saat başlarından uzak, her 30 dakikada bir çalışır
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       test_notify:
