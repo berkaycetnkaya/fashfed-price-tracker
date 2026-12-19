@@ -190,3 +190,16 @@ def test_extract_fashfed_qty2_basket_text():
     assert total == 26098.2
     assert discount == 2899.8
     assert round(total / 2.0, 2) == 13049.1
+
+
+def test_email_recipient_routing_always_vs_alert_only(monkeypatch):
+    from notifier import get_email_recipients
+
+    monkeypatch.delenv("EMAIL_TO", raising=False)
+    monkeypatch.setenv("EMAIL_TO_ALWAYS", "hep@hotmail.com")
+    monkeypatch.setenv("EMAIL_TO_ALERT_ONLY", "sadece_indirim@gmail.com, hep@hotmail.com")
+
+    # 30-min / daily summary -> only EMAIL_TO_ALWAYS
+    assert get_email_recipients(include_alert_only=False) == ["hep@hotmail.com"]
+    # Price drop alert -> both (deduplicated)
+    assert get_email_recipients(include_alert_only=True) == ["hep@hotmail.com", "sadece_indirim@gmail.com"]

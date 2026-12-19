@@ -17,6 +17,45 @@ def format_tl(amount: float | None) -> str:
     return f"{formatted} TL"
 
 
+def parse_recipients(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    seen: set[str] = set()
+    result: list[str] = []
+    for addr in re.split(r"[,;\n]+", raw.strip()):
+        cleaned = addr.strip()
+        if cleaned and cleaned.lower() not in seen:
+            seen.add(cleaned.lower())
+            result.append(cleaned)
+    return result
+
+
+def get_email_recipients(include_alert_only: bool = False) -> list[str]:
+    """Resolve recipient emails from GitHub Secrets / env vars.
+
+    - EMAIL_TO_ALWAYS (falls back to legacy EMAIL_TO): receives ALL emails (30-min, daily, price-drop).
+    - EMAIL_TO_ALERT_ONLY: receives emails ONLY when price drops (or during --test-notify).
+    """
+    always_raw = os.getenv("EMAIL_TO_ALWAYS", "").strip() or os.getenv("EMAIL_TO", "").strip()
+    recipients = parse_recipients(always_raw)
+
+    if include_alert_only:
+        alert_raw = os.getenv("EMAIL_TO_ALERT_ONLY", "").strip()
+        seen = {r.lower() for r in recipients}
+        for addr in parse_recipients(alert_raw):
+            if addr.lower() not in seen:
+                seen.add(addr.lower())
+                recipients.append(addr)
+
+    if not recipients and not os.getenv("EMAIL_TO_ALERT_ONLY", "").strip():
+        # Final fallback to SMTP_USER only if neither EMAIL_TO_ALWAYS/EMAIL_TO nor EMAIL_TO_ALERT_ONLY is set
+        user = os.getenv("SMTP_USER", "").strip()
+        if user:
+            recipients = [user]
+
+    return recipients
+
+
 def send_telegram(message: str, timeout: float = 15.0) -> tuple[bool, str]:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -38,16 +77,22 @@ def send_telegram(message: str, timeout: float = 15.0) -> tuple[bool, str]:
         return False, f"Telegram hatası: {exc}"
 
 
-def send_email(subject: str, text_body: str, html_body: str | None = None) -> tuple[bool, str]:
+def send_email(
+    subject: str,
+    text_body: str,
+    html_body: str | None = None,
+    include_alert_only: bool = False,
+) -> tuple[bool, str]:
     host = os.getenv("SMTP_HOST", "").strip() or "smtp.gmail.com"
     port = int(os.getenv("SMTP_PORT", "").strip() or "587")
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
-    raw_to = os.getenv("EMAIL_TO", "").strip() or user
-    recipients = [addr.strip() for addr in re.split(r"[,;\n]+", raw_to) if addr.strip()]
+    recipients = get_email_recipients(include_alert_only=include_alert_only)
 
-    if not user or not password or not recipients:
-        return False, "E-posta bilgileri (SMTP_USER / SMTP_PASSWORD / EMAIL_TO) tanımlı değil."
+    if not user or not password:
+        return False, "E-posta bilgileri (SMTP_USER / SMTP_PASSWORD) tanımlı değil."
+    if not recipients:
+        return False, "Bu bildirim türü için tanımlı alıcı e-posta yok."
 
     msg = EmailMessage()
     msg["Subject"] = subject
@@ -69,17 +114,23 @@ def send_email(subject: str, text_body: str, html_body: str | None = None) -> tu
                 server.ehlo()
                 server.login(user, password)
                 server.send_message(msg, to_addrs=recipients)
-        return True, f"E-posta bildirimi gönderildi ({len(recipients)} alıcı)."
+        return True, f"E-posta bildirimi gönderildi ({len(recipients)} alıcı: {', '.join(recipients)})."
     except Exception as exc:
         hint = ""
         if any(dom in user.lower() for dom in ("@hotmail.", "@outlook.", "@live.")):
-            hint = " (Not: Microsoft kişisel Hotmail/Outlook hesaplarında Basic SMTP'yi kapattı; SMTP_USER için Gmail + Uygulama Şifresi kullanıp EMAIL_TO olarak Hotmail adresinizi yazın.)"
+            hint = " (Not: Microsoft kişisel Hotmail/Outlook hesaplarında Basic SMTP'yi kapattı; SMTP_USER için Gmail + Uygulama Şifresi kullanıp EMAIL_TO_ALWAYS / EMAIL_TO_ALERT_ONLY olarak Hotmail adresinizi yazın.)"
         return False, f"E-posta hatası: {exc}{hint}"
 
 
-def notify_all(subject: str, telegram_html: str, email_text: str, email_html: str | None = None) -> dict[str, tuple[bool, str]]:
+def notify_all(
+    subject: str,
+    telegram_html: str,
+    email_text: str,
+    email_html: str | None = None,
+    include_alert_only: bool = False,
+) -> dict[str, tuple[bool, str]]:
     results = {
         "telegram": send_telegram(telegram_html),
-        "email": send_email(subject, email_text, email_html),
+        "email": send_email(subject, email_text, email_html, include_alert_only=include_alert_only),
     }
     return results

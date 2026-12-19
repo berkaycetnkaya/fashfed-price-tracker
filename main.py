@@ -204,7 +204,7 @@ def run_test_notify(cfg: dict) -> int:
         f"🔗 <a href=\"{url}\">Takip Edilen Ürün</a>"
     )
     txt_msg = f"Test bildirimi başarılı! Hedef eşik: {format_tl(cfg['target_max_price'])}\nLink: {url}"
-    results = notify_all(subject, tg_msg, txt_msg)
+    results = notify_all(subject, tg_msg, txt_msg, include_alert_only=True)
     for ch, (ok, msg) in results.items():
         print(f"[{ch.upper()}] {'OK' if ok else 'HATA'}: {msg}")
     return 0 if any(ok for ok, _ in results.values()) else 1
@@ -332,7 +332,7 @@ def main() -> int:
         if args.dry_run:
             print("[DRY-RUN] Bildirim gönderilmedi. Önizleme:\n" + email_txt)
         else:
-            results = notify_all(subject, tg_html, email_txt, email_html)
+            results = notify_all(subject, tg_html, email_txt, email_html, include_alert_only=True)
             sent_any = False
             for ch, (ok, msg) in results.items():
                 print(f"  [{ch.upper()}] {'OK' if ok else 'HATA'}: {msg}")

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -121,9 +122,18 @@ def parse_product_from_html(html: str, url: str) -> ProductCheckResult:
     )
 
 
-def fetch_public_product(raw_url: str, timeout: float = 20.0) -> ProductCheckResult:
+def fetch_public_product(raw_url: str, timeout: float = 20.0, retries: int = 2) -> ProductCheckResult:
     url = normalize_fashfed_url(raw_url)
-    with httpx.Client(headers=DEFAULT_HEADERS, follow_redirects=True, timeout=timeout) as client:
-        resp = client.get(url)
-        resp.raise_for_status()
-        return parse_product_from_html(resp.text, url)
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            with httpx.Client(headers=DEFAULT_HEADERS, follow_redirects=True, timeout=timeout) as client:
+                resp = client.get(url)
+                resp.raise_for_status()
+                return parse_product_from_html(resp.text, url)
+        except Exception as exc:
+            last_err = exc
+            if attempt < retries:
+                time.sleep(3)
+    assert last_err is not None
+    raise last_err

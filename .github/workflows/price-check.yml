@@ -22,6 +22,7 @@ concurrency:
 jobs:
   check-price:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
@@ -49,6 +50,8 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_TO_ALWAYS: ${{ secrets.EMAIL_TO_ALWAYS }}
+          EMAIL_TO_ALERT_ONLY: ${{ secrets.EMAIL_TO_ALERT_ONLY }}
         run: python main.py --test-notify
 
       - name: FashFed fiyat ve sepet kontrolü
@@ -61,6 +64,8 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_TO_ALWAYS: ${{ secrets.EMAIL_TO_ALWAYS }}
+          EMAIL_TO_ALERT_ONLY: ${{ secrets.EMAIL_TO_ALERT_ONLY }}
           FASHFED_STORAGE_STATE_B64: ${{ secrets.FASHFED_STORAGE_STATE_B64 }}
         run: python main.py
 
