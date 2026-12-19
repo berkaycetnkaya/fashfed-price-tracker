@@ -1,9 +1,7 @@
 name: FashFed Fiyat Kontrolü
 
 on:
-  schedule:
-    # Saat başlarından uzak, her 30 dakikada bir çalışır
-    - cron: "13,43 * * * *"
+  # Tetikleme cron-job.org üzerinden workflow_dispatch API ile yapılır (sıfır atlama + kota tasarrufu)
   workflow_dispatch:
     inputs:
       test_notify:
