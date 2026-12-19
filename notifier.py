@@ -114,7 +114,7 @@ def send_email(
                 server.ehlo()
                 server.login(user, password)
                 server.send_message(msg, to_addrs=recipients)
-        return True, f"E-posta bildirimi gönderildi ({len(recipients)} alıcı: {', '.join(recipients)})."
+        return True, f"E-posta bildirimi gönderildi ({len(recipients)} alıcı)."
     except Exception as exc:
         hint = ""
         if any(dom in user.lower() for dom in ("@hotmail.", "@outlook.", "@live.")):
