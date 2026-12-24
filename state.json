@@ -6,8 +6,12 @@
   "last_in_stock": true,
   "last_notified_price": null,
   "last_notified_at": null,
-  "last_checked_at": "2026-12-24T19:02:07Z",
+  "last_checked_at": "2026-12-24T19:31:33Z",
   "last_daily_summary_date": "2026-12-24",
   "last_cart_error": null,
-  "session_expired_notified": false
+  "session_expired_notified": false,
+  "mango_last_in_stock": false,
+  "mango_last_notified_in_stock": false,
+  "mango_last_price": 4799.99,
+  "mango_last_error": null
 }
