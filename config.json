@@ -7,5 +7,15 @@
   "notify_every_check": true,
   "check_qty2": true,
   "daily_summary_hour_tr": 9,
-  "currency": "TRY"
+  "currency": "TRY",
+  "mango_stock_watch": {
+    "enabled": true,
+    "name": "Mango Derili Apartman Topuklu Uzun Çizme (Siyah)",
+    "product_url": "https://shop.mango.com/tr/tr/p/kadin/ayakkab%C4%B1/cizme-ve-bot/derili-apartman-topuklu-uzun-cizme/37096324/99/00",
+    "product_id": "37096324",
+    "color_id": "99",
+    "target_size": "39",
+    "country_iso": "TR",
+    "channel_id": "shop"
+  }
 }

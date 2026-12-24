@@ -203,3 +203,42 @@ def test_email_recipient_routing_always_vs_alert_only(monkeypatch):
     assert get_email_recipients(include_alert_only=False) == ["hep@hotmail.com"]
     # Price drop alert -> both (deduplicated)
     assert get_email_recipients(include_alert_only=True) == ["hep@hotmail.com", "sadece_indirim@gmail.com"]
+
+
+def test_parse_mango_stock_and_price():
+    from scraper_mango import parse_mango_price, parse_mango_stock
+
+    stock_payload = {
+        "colors": {
+            "99": {
+                "sizes": {
+                    "35": {"available": True},
+                    "38": {"available": False},
+                    "39": {"available": False},
+                    "41": {"available": True},
+                }
+            }
+        }
+    }
+    in_stock, avail = parse_mango_stock(stock_payload, color_id="99", target_size="39")
+    assert in_stock is False
+    assert avail == ["35", "41"]
+
+    stock_payload["colors"]["99"]["sizes"]["39"]["available"] = True
+    in_stock2, avail2 = parse_mango_stock(stock_payload, color_id="99", target_size="39")
+    assert in_stock2 is True
+    assert "39" in avail2
+
+    price_payload = {
+        "99": {
+            "default": {
+                "price": 4799.99,
+                "previousPrices": {"originalShop": 7999.99},
+                "discountRate": 40.0,
+            }
+        }
+    }
+    price, orig, disc = parse_mango_price(price_payload, color_id="99")
+    assert price == 4799.99
+    assert orig == 7999.99
+    assert disc == 40.0

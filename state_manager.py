@@ -21,6 +21,10 @@ class TrackerState:
     last_daily_summary_date: str | None = None
     last_cart_error: str | None = None
     session_expired_notified: bool = False
+    mango_last_in_stock: bool | None = None
+    mango_last_notified_in_stock: bool = False
+    mango_last_price: float | None = None
+    mango_last_error: str | None = None
 
 
 def load_state(path: Path) -> TrackerState:
@@ -40,6 +44,10 @@ def load_state(path: Path) -> TrackerState:
             last_daily_summary_date=data.get("last_daily_summary_date"),
             last_cart_error=data.get("last_cart_error"),
             session_expired_notified=bool(data.get("session_expired_notified", False)),
+            mango_last_in_stock=data.get("mango_last_in_stock"),
+            mango_last_notified_in_stock=bool(data.get("mango_last_notified_in_stock", False)),
+            mango_last_price=data.get("mango_last_price"),
+            mango_last_error=data.get("mango_last_error"),
         )
     except (json.JSONDecodeError, OSError):
         return TrackerState()
